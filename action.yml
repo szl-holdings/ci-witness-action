@@ -33,7 +33,7 @@ inputs:
   witness-ref:
     description: 'Exact szl-ci-witness commit to install. Pin to a reviewed SHA; do not use a branch name.'
     required: false
-    default: '470673f48604046f428c4a83e2082fef245b5651'
+    default: '1b899f215552806d38376105f22a46aeff6bc4a2'
   token:
     description: 'Token with actions:read, used only to restore the previous chain artifact.'
     required: false
@@ -72,6 +72,15 @@ outputs:
   artifact-name:
     description: 'Name of the uploaded chain artifact (empty on pull requests).'
     value: ${{ steps.restore.outputs.artifact_name }}
+  scitt-verdict:
+    description: 'Local SCITT AI-agent action-receipt verdict for the run just recorded (SCITT_ACCEPT_DETAILS_ONLY or SCITT_HOLD:*). Never trust; verification recomputes shape, digests and chain linkage only.'
+    value: ${{ steps.witness.outputs.scitt-verdict }}
+  scitt-cti:
+    description: 'SCITT claim id (issuer, repo, run, attempt) of the recorded receipt; empty when the verdict is a HOLD.'
+    value: ${{ steps.witness.outputs.scitt-cti }}
+  scitt-reason:
+    description: 'SCITT verdict reason string; "local shape, digests and chain linkage recomputed" on accept.'
+    value: ${{ steps.witness.outputs.scitt-reason }}
 
 runs:
   using: 'composite'
@@ -152,6 +161,21 @@ runs:
             for k in ("regressions", "fixes"):
                 out.write(f"{k}={json.dumps(s.get(k, []))}\n")
         PY
+        python - <<'PY2'
+        import json, os
+        from szl_ci_witness.scitt_profile import build_scitt_receipt, verify_scitt_receipt
+        with open(os.environ["CHAIN"], encoding="utf-8") as f:
+            lines = [ln for ln in f.read().splitlines() if ln.strip()]
+        if not lines:
+            raise SystemExit("empty witness chain after record")
+        record = json.loads(lines[-1])
+        res = verify_scitt_receipt(build_scitt_receipt(record))
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"scitt-verdict={res.verdict}\n")
+            out.write(f"scitt-reason={res.reason}\n")
+            out.write(f"scitt-cti={res.details.get('cti', '')}\n")
+        print("scitt:", res.verdict, res.reason)
+        PY2
 
     - name: Stage the canonical predecessor archive
       id: stage

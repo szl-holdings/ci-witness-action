@@ -19,3 +19,13 @@ def test_witness_ref_default_is_a_commit_sha():
     d = yaml.safe_load((ROOT / "action.yml").read_text())
     ref = d["inputs"]["witness-ref"]["default"]
     assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref)
+
+def test_scitt_outputs_declared_and_wired():
+    d = yaml.safe_load((ROOT / "action.yml").read_text())
+    for name in ("scitt-verdict", "scitt-cti", "scitt-reason"):
+        assert name in d["outputs"]
+        assert d["outputs"][name]["value"] == "${{ steps.witness.outputs." + name + " }}"
+    witness_steps = [s for s in d["runs"]["steps"] if s.get("id") == "witness"]
+    assert len(witness_steps) == 1
+    assert "build_scitt_receipt" in witness_steps[0]["run"]
+    assert "verify_scitt_receipt" in witness_steps[0]["run"]
