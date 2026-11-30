@@ -103,12 +103,31 @@ fails closed before a new record can be appended.
 ## Outputs
 
 `state` (`MEASURED`, `EPHEMERAL` on pull requests, or `INVALID`), `runs`, `green`, `red`,
-`regressions` (JSON list of run ids), `fixes` (JSON list), `terminal-hash`, `artifact-name`.
+`regressions` (JSON list of run ids), `fixes` (JSON list), `terminal-hash`, `artifact-name`,
+plus the SCITT outputs below.
+
+## SCITT action-receipt outputs
+
+Each witnessed run is also projected into a JSON profile of IETF SCITT
+AI-Agent Action Receipts
+([draft-noa-scitt-ai-agent-receipt-01](https://datatracker.ietf.org/doc/draft-noa-scitt-ai-agent-receipt/),
+Aug 2026, Standards Track) by the pinned `szl-ci-witness` commit, and the action
+surfaces the local verdict:
+
+- `scitt-verdict`: `SCITT_ACCEPT_DETAILS_ONLY` or a fail-closed `SCITT_HOLD:*` reason code
+- `scitt-cti`: the receipt claim id (`<repo>#run=<id>#attempt=<n>`) when accepted
+- `scitt-reason`: the verdict reason string
+
+The verdict is local only: shape, payload digest and witness chain linkage are
+recomputed; it is never trust, never a COSE signature, and never an appraisal
+of the CI environment. Receipts stay **UNSIGNED_HONEST**. The default
+`witness-ref` is pinned to `1b899f215552806d38376105f22a46aeff6bc4a2`, the
+reviewed commit that carries the SCITT profile.
 
 ## Verify offline
 
 ```bash
-pip install "szl-ci-witness @ git+https://github.com/szl-holdings/szl-ci-witness@470673f48604046f428c4a83e2082fef245b5651"
+pip install "szl-ci-witness @ git+https://github.com/szl-holdings/szl-ci-witness@1b899f215552806d38376105f22a46aeff6bc4a2"
 python -m szl_ci_witness.witness verify  --chain ci-witness.jsonl   # linkage recompute
 python -m szl_ci_witness.witness summary --chain ci-witness.jsonl   # runs, green/red, regressions, fixes
 ```
