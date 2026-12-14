@@ -22,7 +22,19 @@ dashboard colour. A red run is a witness event too.
 This action wraps [`szl-ci-witness`](https://github.com/szl-holdings/szl-ci-witness)
 (Python 3.11+, standard library only) and installs it at an exact, reviewed commit.
 
+## Scope and data boundary
+
+The excerpt documents CI workflow receipts, JUnit reports, and chain artifacts. It does not state whether the repository is non-clinical, whether PHI or patient data are excluded, or whether data are synthetic-only; these properties are UNKNOWN.
+
 ## Usage
+
+## What this is NOT
+
+- It is not a substitute for measured JUnit results; guessed counts and dashboard colours must not replace the JUnit report.
+- It does not accept `conclusion: success` with a missing or failing JUnit report; the witness step fails intentionally.
+- It does not accept a symlink as the JUnit file, and it reads the report with a 50 MB limit before artifact staging.
+- It never overwrites an existing destination.
+- It does not append a new record after an invalid predecessor; the predecessor fails closed first.
 
 ```yaml
 name: tests
